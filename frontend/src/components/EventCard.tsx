@@ -1,29 +1,18 @@
 import type { EventDto } from '../types/api';
 import { formatCurrency, formatDateTime, isEventStarted } from '../utils/formatters';
+import { CategoryBadge } from './CategoryBadge';
 
 interface EventCardProps {
   event: EventDto;
   onSelectBook: (event: EventDto) => void;
 }
 
-const CATEGORY_STYLES: Record<string, string> = {
-  concert: 'bg-purple-50 text-purple-700 ring-purple-200',
-  conference: 'bg-sky-50 text-sky-700 ring-sky-200',
-  sports: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-  theatre: 'bg-amber-50 text-amber-700 ring-amber-200',
-  festival: 'bg-pink-50 text-pink-700 ring-pink-200',
-  workshop: 'bg-indigo-50 text-indigo-700 ring-indigo-200',
-};
-
-const DEFAULT_CATEGORY_STYLE = 'bg-slate-100 text-slate-700 ring-slate-200';
 const LOW_SEAT_THRESHOLD = 10;
 
 export function EventCard({ event, onSelectBook }: EventCardProps) {
   const started = isEventStarted(event.startsAt);
   const soldOut = event.seatsAvailable <= 0;
   const bookingDisabled = started || soldOut;
-
-  const categoryClass = CATEGORY_STYLES[event.category.toLowerCase()] ?? DEFAULT_CATEGORY_STYLE;
 
   const buttonLabel = started ? 'Event Started' : soldOut ? 'Sold Out' : 'Book Tickets';
 
@@ -48,11 +37,7 @@ export function EventCard({ event, onSelectBook }: EventCardProps) {
     >
       <div>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <span
-            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ring-1 ring-inset ${categoryClass}`}
-          >
-            {event.category}
-          </span>
+          <CategoryBadge category={event.category} />
           <span className="font-mono text-xs font-medium text-slate-400">{event.eventCode}</span>
         </div>
 
