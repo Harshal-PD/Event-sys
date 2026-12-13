@@ -223,6 +223,56 @@ _Add screenshots of the running application under `docs/screenshots/` before fin
 - **My Bookings & Cancellation**: `docs/screenshots/my-bookings.png`
 - **Admin Events Console**: `docs/screenshots/admin-events.png`
 
+## Test Report
+
+All **84 tests across 15 test suites** pass (`npm run test`), including the live PostgreSQL separate-test-DB concurrency test against `events_test`.
+
+### Backend (`@event-sys/backend` — 10 files, 65 passed)
+
+| Test Suite                                         | Tests | Scope                                                                             |
+| -------------------------------------------------- | ----- | --------------------------------------------------------------------------------- |
+| `tests/config/env.test.ts`                         | 10    | Zod env validation (`DATABASE_URL`, `DIRECT_URL`, `JWT_SECRET`, `.env.test`)      |
+| `tests/config/prisma.test.ts`                      | 3     | DI Prisma client factory and `SELECT 1` DB connectivity probe                     |
+| `tests/prisma/seedAdmin.test.ts`                   | 7     | `SEED_ADMIN_*` validation, bcrypt hashing, idempotent `Role.admin` upsert adapter |
+| `tests/services/auth.service.test.ts`              | 8     | `BcryptPasswordService`, `JwtTokenService`, `AuthService` register/login rules    |
+| `tests/services/event.service.test.ts`             | 10    | Unique `eventCode` (`409`) on create & update, upcoming clock filter, `addSeats`  |
+| `tests/services/booking.service.test.ts`           | 10    | Ticket bounds, past-event guard, `totalPrice` snapshot, cancellation rules        |
+| `tests/http/auth.routes.test.ts`                   | 8     | Supertest `/api/auth/*`, JWT `401`, Admin `403`, `{ error: { code, message } }`   |
+| `tests/http/events.routes.test.ts`                 | 4     | Supertest `/api/events/*` CRUD, multi-criteria search, `add-seats`, RBAC          |
+| `tests/http/bookings.routes.test.ts`               | 4     | Supertest `/book`, `/me`, `/cancel`, price snapshot, parallel burst concurrency   |
+| `tests/integration/booking.db.integration.test.ts` | 1     | Live PostgreSQL 10-way concurrent booking race for 3 seats (zero overselling)     |
+
+- **Backend v8 coverage**: `src/services` **97.89% lines** (`auth`, `booking`, `event`, `password` services 100% lines), `src/controllers` **98% lines**, `src/routes` / `src/validators` / `src/errors` **100% lines**, overall **78.15% lines**.
+
+### Frontend (`@event-sys/frontend` — 5 files, 19 passed)
+
+| Test Suite                          | Tests | Scope                                                                              |
+| ----------------------------------- | ----- | ---------------------------------------------------------------------------------- |
+| `src/test/App.test.tsx`             | 1     | Unauthenticated entry redirect to Sign In                                          |
+| `src/test/auth.test.tsx`            | 8     | Axios error extraction, Login/Register Zod forms, RBAC route guards, logout cache  |
+| `src/test/eventsDashboard.test.tsx` | 4     | Upcoming list, disabled Book on sold-out/past events, search filters, booking flow |
+| `src/test/myBookings.test.tsx`      | 3     | User bookings list, conditional Cancel button (upcoming confirmed only), errors    |
+| `src/test/adminEvents.test.tsx`     | 3     | Admin create (`409` duplicate code), edit, add seats, delete, `Past` event badge   |
+
+- **Frontend v8 coverage**: `src/pages` **96.58% lines**, `src/components` **89.53% lines**, `src/context` **93.33% lines**, `src/validators` **100% lines**, overall **80.64% lines**.
+
+To regenerate full HTML and CLI coverage reports locally:
+
+```bash
+npm run test:coverage --workspace=backend
+npm run test:coverage --workspace=frontend
+```
+
+## Screenshots
+
+_Add screenshots of the running application under `docs/screenshots/` before final submission:_
+
+- **Sign In & Register**: `docs/screenshots/auth.png`
+- **Upcoming Events & Search Filters**: `docs/screenshots/events-dashboard.png`
+- **Ticket Booking Modal**: `docs/screenshots/booking-modal.png`
+- **My Bookings & Cancellation**: `docs/screenshots/my-bookings.png`
+- **Admin Events Console**: `docs/screenshots/admin-events.png`
+
 ## Development Workflow
 
 - Strict **Red-Green-Refactor** TDD for every backend and frontend feature.
