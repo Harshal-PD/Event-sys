@@ -1,14 +1,13 @@
-import { Prisma, type PrismaClient } from '@prisma/client';
+import type { PrismaClient } from '@prisma/client';
 import { ERROR_CODES } from '../../constants/errorCodes.js';
 import { HTTP_STATUS } from '../../constants/httpStatus.js';
 import { AppError } from '../../errors/AppError.js';
+import { isPrismaUniqueConstraintError } from '../../utils/prismaErrors.js';
 import type {
   CreateUserInput,
   IUserRepository,
   UserRecord,
 } from '../interfaces/user.repository.interface.js';
-
-const PRISMA_UNIQUE_CONSTRAINT_CODE = 'P2002';
 
 export class PrismaUserRepository implements IUserRepository {
   constructor(private readonly prisma: PrismaClient) {}
@@ -33,10 +32,7 @@ export class PrismaUserRepository implements IUserRepository {
       });
     } catch (error) {
       // Translate concurrent unique constraint violations into deterministic 409 conflicts.
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === PRISMA_UNIQUE_CONSTRAINT_CODE
-      ) {
+      if (isPrismaUniqueConstraintError(error)) {
         throw new AppError(
           HTTP_STATUS.CONFLICT,
           ERROR_CODES.EMAIL_ALREADY_EXISTS,

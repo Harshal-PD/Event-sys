@@ -70,16 +70,7 @@ export class AuthService {
       role: Role.user,
     });
 
-    const token = this.tokenService.sign({
-      sub: created.id,
-      email: created.email,
-      role: created.role,
-    });
-
-    return {
-      token,
-      user: toPublicUser(created),
-    };
+    return this.buildAuthResponse(created);
   }
 
   async login(input: LoginInput): Promise<AuthResponse> {
@@ -101,6 +92,10 @@ export class AuthService {
       );
     }
 
+    return this.buildAuthResponse(user);
+  }
+
+  private buildAuthResponse(user: UserRecord): AuthResponse {
     const token = this.tokenService.sign({
       sub: user.id,
       email: user.email,

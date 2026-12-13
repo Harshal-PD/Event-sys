@@ -1,4 +1,3 @@
-import bcrypt from 'bcrypt';
 import { loadEnv, NODE_ENV_VALUES } from '../src/config/env.js';
 import { createPrismaClient } from '../src/config/prisma.js';
 import {
@@ -6,8 +5,8 @@ import {
   parseSeedAdminConfig,
   SEED_ADMIN_CONSTRAINTS,
   seedAdmin,
-  type PasswordHasher,
 } from '../src/prisma/seedAdmin.js';
+import { BcryptPasswordService } from '../src/services/password.service.js';
 
 async function main(): Promise<void> {
   const env = loadEnv();
@@ -16,10 +15,7 @@ async function main(): Promise<void> {
     databaseUrl: env.DATABASE_URL,
     logQueries: env.NODE_ENV === NODE_ENV_VALUES.DEVELOPMENT,
   });
-
-  const passwordHasher: PasswordHasher = {
-    hash: (plainText: string) => bcrypt.hash(plainText, SEED_ADMIN_CONSTRAINTS.BCRYPT_SALT_ROUNDS),
-  };
+  const passwordHasher = new BcryptPasswordService(SEED_ADMIN_CONSTRAINTS.BCRYPT_SALT_ROUNDS);
 
   try {
     const admin = await seedAdmin({
