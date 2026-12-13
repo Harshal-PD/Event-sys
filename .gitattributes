@@ -1,0 +1,2 @@
+# Normalize text files to LF so Windows Git checkouts stay aligned with Prettier ("endOfLine": "lf").
+* text=auto eol=lf

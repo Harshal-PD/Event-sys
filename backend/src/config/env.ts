@@ -62,6 +62,15 @@ export const envSchema = z.object({
 
 export type Env = z.infer<typeof envSchema>;
 
+export interface LoadEnvOptions {
+  cwd?: string;
+  rawEnv?: Record<string, string | undefined>;
+}
+
+function formatEnvIssues(issues: z.core.$ZodIssue[]): string {
+  return issues.map((issue) => `${issue.path.join('.') || 'ENV'}: ${issue.message}`).join('; ');
+}
+
 export function resolveEnvFilePath(nodeEnv?: string): string {
   // Isolate tests against a dedicated .env.test database so test runs never touch dev data.
   return nodeEnv === NODE_ENV_VALUES.TEST ? ENV_FILES.TEST : ENV_FILES.DEFAULT;
@@ -71,19 +80,13 @@ export function parseEnv(rawEnv: Record<string, string | undefined>): Env {
   const result = envSchema.safeParse(rawEnv);
 
   if (!result.success) {
-    const details = result.error.issues
-      .map((issue) => `${issue.path.join('.') || 'ENV'}: ${issue.message}`)
-      .join('; ');
-    throw new Error(`Invalid environment configuration — ${details}`);
+    throw new Error(`Invalid environment configuration — ${formatEnvIssues(result.error.issues)}`);
   }
 
   return result.data;
 }
 
-export function loadEnv(options?: {
-  cwd?: string;
-  rawEnv?: Record<string, string | undefined>;
-}): Env {
+export function loadEnv(options?: LoadEnvOptions): Env {
   const targetEnv = options?.rawEnv ?? process.env;
   const cwd = options?.cwd ?? process.cwd();
   const envFile = resolveEnvFilePath(targetEnv['NODE_ENV']);

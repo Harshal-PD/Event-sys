@@ -9,6 +9,15 @@ export interface CreatePrismaClientOptions {
   logQueries?: boolean;
 }
 
+const PRISMA_LOG_LEVELS = {
+  VERBOSE: ['query', 'warn', 'error'] as Prisma.LogLevel[],
+  DEFAULT: ['warn', 'error'] as Prisma.LogLevel[],
+} as const;
+
+function getErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 export function createPrismaClient(options: CreatePrismaClientOptions): PrismaClient {
   return new PrismaClient({
     datasources: {
@@ -17,7 +26,7 @@ export function createPrismaClient(options: CreatePrismaClientOptions): PrismaCl
         url: options.databaseUrl,
       },
     },
-    log: options.logQueries ? ['query', 'warn', 'error'] : ['warn', 'error'],
+    log: options.logQueries ? PRISMA_LOG_LEVELS.VERBOSE : PRISMA_LOG_LEVELS.DEFAULT,
   });
 }
 
@@ -25,7 +34,6 @@ export async function checkDatabaseConnection(client: DatabaseHealthClient): Pro
   try {
     await client.$queryRaw`SELECT 1`;
   } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    throw new Error(`Database connection failed: ${reason}`, { cause: error });
+    throw new Error(`Database connection failed: ${getErrorMessage(error)}`, { cause: error });
   }
 }
