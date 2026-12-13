@@ -42,15 +42,7 @@ export class EventService {
   ) {}
 
   async createEvent(input: CreateEventRecordInput): Promise<PublicEvent> {
-    const existing = await this.eventRepository.findByEventCode(input.eventCode);
-    if (existing) {
-      throw new AppError(
-        HTTP_STATUS.CONFLICT,
-        ERROR_CODES.EVENT_CODE_ALREADY_EXISTS,
-        `An event with code "${input.eventCode}" already exists.`,
-      );
-    }
-
+    await this.ensureEventCodeAvailable(input.eventCode);
     const created = await this.eventRepository.create(input);
     return toPublicEvent(created);
   }
@@ -66,20 +58,10 @@ export class EventService {
   }
 
   async updateEvent(id: string, input: UpdateEventRecordInput): Promise<PublicEvent> {
-    const existing = await this.eventRepository.findById(id);
-    if (!existing) {
-      throw new AppError(HTTP_STATUS.NOT_FOUND, ERROR_CODES.EVENT_NOT_FOUND, 'Event not found.');
-    }
+    await this.ensureEventExists(id);
 
     if (input.eventCode !== undefined) {
-      const existingByCode = await this.eventRepository.findByEventCode(input.eventCode);
-      if (existingByCode && existingByCode.id !== id) {
-        throw new AppError(
-          HTTP_STATUS.CONFLICT,
-          ERROR_CODES.EVENT_CODE_ALREADY_EXISTS,
-          `An event with code "${input.eventCode}" already exists.`,
-        );
-      }
+      await this.ensureEventCodeAvailable(input.eventCode, id);
     }
 
     const updated = await this.eventRepository.update(id, input);
@@ -87,11 +69,7 @@ export class EventService {
   }
 
   async deleteEvent(id: string): Promise<void> {
-    const existing = await this.eventRepository.findById(id);
-    if (!existing) {
-      throw new AppError(HTTP_STATUS.NOT_FOUND, ERROR_CODES.EVENT_NOT_FOUND, 'Event not found.');
-    }
-
+    await this.ensureEventExists(id);
     await this.eventRepository.delete(id);
   }
 
@@ -104,12 +82,30 @@ export class EventService {
       );
     }
 
+    await this.ensureEventExists(id);
+    const updated = await this.eventRepository.incrementSeats(id, seatsToAdd);
+    return toPublicEvent(updated);
+  }
+
+  private async ensureEventExists(id: string): Promise<EventRecord> {
     const existing = await this.eventRepository.findById(id);
     if (!existing) {
       throw new AppError(HTTP_STATUS.NOT_FOUND, ERROR_CODES.EVENT_NOT_FOUND, 'Event not found.');
     }
+    return existing;
+  }
 
-    const updated = await this.eventRepository.incrementSeats(id, seatsToAdd);
-    return toPublicEvent(updated);
+  private async ensureEventCodeAvailable(
+    eventCode: string,
+    excludeEventId?: string,
+  ): Promise<void> {
+    const existing = await this.eventRepository.findByEventCode(eventCode);
+    if (existing && existing.id !== excludeEventId) {
+      throw new AppError(
+        HTTP_STATUS.CONFLICT,
+        ERROR_CODES.EVENT_CODE_ALREADY_EXISTS,
+        `An event with code "${eventCode}" already exists.`,
+      );
+    }
   }
 }

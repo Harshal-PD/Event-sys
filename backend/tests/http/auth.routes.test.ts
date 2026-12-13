@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { Role } from '@prisma/client';
 import express from 'express';
 import request from 'supertest';
@@ -8,50 +7,12 @@ import { ERROR_CODES } from '../../src/constants/errorCodes.js';
 import { HTTP_STATUS } from '../../src/constants/httpStatus.js';
 import { createAuthenticateMiddleware } from '../../src/middlewares/authenticate.js';
 import { authorizeRoles } from '../../src/middlewares/authorizeRole.js';
-import type {
-  CreateUserInput,
-  IUserRepository,
-  UserRecord,
-} from '../../src/repositories/interfaces/user.repository.interface.js';
 import { AuthService } from '../../src/services/auth.service.js';
 import { BcryptPasswordService } from '../../src/services/password.service.js';
 import { JwtTokenService } from '../../src/services/token.service.js';
+import { InMemoryUserRepository } from '../helpers/inMemoryRepositories.js';
 
 const TEST_JWT_SECRET = 'supertest-jwt-secret-key-at-least-32-chars-long';
-
-class InMemoryUserRepository implements IUserRepository {
-  private readonly users = new Map<string, UserRecord>();
-
-  seed(user: UserRecord): void {
-    this.users.set(user.id, user);
-  }
-
-  async findByEmail(email: string): Promise<UserRecord | null> {
-    for (const user of this.users.values()) {
-      if (user.email === email) {
-        return user;
-      }
-    }
-    return null;
-  }
-
-  async findById(id: string): Promise<UserRecord | null> {
-    return this.users.get(id) ?? null;
-  }
-
-  async create(input: CreateUserInput): Promise<UserRecord> {
-    const record: UserRecord = {
-      id: randomUUID(),
-      name: input.name,
-      email: input.email,
-      passwordHash: input.passwordHash,
-      role: input.role,
-      createdAt: new Date('2026-12-13T12:00:00.000Z'),
-    };
-    this.users.set(record.id, record);
-    return record;
-  }
-}
 
 function buildTestApp() {
   const userRepository = new InMemoryUserRepository();

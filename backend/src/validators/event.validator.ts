@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { uuidIdParamSchema } from './common.validator.js';
 
 const EVENT_CONSTRAINTS = {
   MAX_CODE_LENGTH: 64,
@@ -14,9 +15,7 @@ const isoDateStringSchema = z
   .refine((value) => !Number.isNaN(Date.parse(value)), 'must be a valid ISO 8601 date or date-time')
   .transform((value) => new Date(value));
 
-export const eventIdParamSchema = z.object({
-  id: z.uuid('must be a valid UUID'),
-});
+export const eventIdParamSchema = uuidIdParamSchema;
 
 export const createEventSchema = z.object({
   eventCode: z.string().trim().min(1, 'is required').max(EVENT_CONSTRAINTS.MAX_CODE_LENGTH),
