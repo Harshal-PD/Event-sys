@@ -1,0 +1,23 @@
+import type { Role } from '@prisma/client';
+
+export interface UserRecord {
+  id: string;
+  name: string;
+  email: string;
+  passwordHash: string;
+  role: Role;
+  createdAt: Date;
+}
+
+export interface CreateUserInput {
+  name: string;
+  email: string;
+  passwordHash: string;
+  role: Role;
+}
+
+export interface IUserRepository {
+  findByEmail(email: string): Promise<UserRecord | null>;
+  findById(id: string): Promise<UserRecord | null>;
+  create(input: CreateUserInput): Promise<UserRecord>;
+}
