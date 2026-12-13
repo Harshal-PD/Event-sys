@@ -1,10 +1,12 @@
 import { Role } from '@prisma/client';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  createPrismaAdminSeedRepository,
   parseSeedAdminConfig,
   seedAdmin,
   type AdminSeedRepository,
   type PasswordHasher,
+  type PrismaUserUpsertClient,
 } from '../../src/prisma/seedAdmin.js';
 
 const VALID_SEED_ENV = {
@@ -98,5 +100,46 @@ describe('seedAdmin', () => {
 
     expect(adminRepository.upsertAdmin).toHaveBeenCalledTimes(2);
     expect(second).toEqual(first);
+  });
+});
+
+describe('createPrismaAdminSeedRepository', () => {
+  it('delegates upsertAdmin to Prisma user.upsert keyed by email', async () => {
+    const upsertedRecord = {
+      id: '22222222-2222-4222-8222-222222222222',
+      name: 'System Admin',
+      email: 'admin@eventsys.local',
+      passwordHash: '$2b$12$hashed',
+      role: Role.admin,
+    };
+    const mockPrisma: PrismaUserUpsertClient = {
+      user: {
+        upsert: vi.fn().mockResolvedValue(upsertedRecord),
+      },
+    };
+
+    const repository = createPrismaAdminSeedRepository(mockPrisma);
+    const result = await repository.upsertAdmin({
+      name: 'System Admin',
+      email: 'admin@eventsys.local',
+      passwordHash: '$2b$12$hashed',
+      role: Role.admin,
+    });
+
+    expect(mockPrisma.user.upsert).toHaveBeenCalledWith({
+      where: { email: 'admin@eventsys.local' },
+      update: {
+        name: 'System Admin',
+        passwordHash: '$2b$12$hashed',
+        role: Role.admin,
+      },
+      create: {
+        name: 'System Admin',
+        email: 'admin@eventsys.local',
+        passwordHash: '$2b$12$hashed',
+        role: Role.admin,
+      },
+    });
+    expect(result).toEqual(upsertedRecord);
   });
 });

@@ -1,5 +1,6 @@
 import { Role } from '@prisma/client';
 import { z } from 'zod';
+import { formatZodIssues } from '../utils/formatZodIssues.js';
 
 export const SEED_ADMIN_CONSTRAINTS = {
   MIN_PASSWORD_LENGTH: 8,
@@ -35,6 +36,38 @@ export interface SeededUserRecord {
 
 export interface AdminSeedRepository {
   upsertAdmin(input: UpsertAdminInput): Promise<SeededUserRecord>;
+}
+
+export interface PrismaUserUpsertClient {
+  user: {
+    upsert(args: {
+      where: { email: string };
+      update: { name: string; passwordHash: string; role: Role };
+      create: { name: string; email: string; passwordHash: string; role: Role };
+    }): Promise<SeededUserRecord>;
+  };
+}
+
+export function createPrismaAdminSeedRepository(
+  prisma: PrismaUserUpsertClient,
+): AdminSeedRepository {
+  return {
+    upsertAdmin: (input) =>
+      prisma.user.upsert({
+        where: { email: input.email },
+        update: {
+          name: input.name,
+          passwordHash: input.passwordHash,
+          role: input.role,
+        },
+        create: {
+          name: input.name,
+          email: input.email,
+          passwordHash: input.passwordHash,
+          role: input.role,
+        },
+      }),
+  };
 }
 
 export interface SeededAdminProfile {
@@ -74,10 +107,9 @@ export function parseSeedAdminConfig(rawEnv: Record<string, string | undefined>)
   const result = seedAdminEnvSchema.safeParse(rawEnv);
 
   if (!result.success) {
-    const details = result.error.issues
-      .map((issue) => `${issue.path.join('.') || 'SEED_ADMIN'}: ${issue.message}`)
-      .join('; ');
-    throw new Error(`Invalid admin seed configuration — ${details}`);
+    throw new Error(
+      `Invalid admin seed configuration — ${formatZodIssues(result.error.issues, 'SEED_ADMIN')}`,
+    );
   }
 
   return {

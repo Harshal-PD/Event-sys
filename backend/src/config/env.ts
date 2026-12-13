@@ -1,6 +1,7 @@
 import path from 'node:path';
 import dotenv from 'dotenv';
 import { z } from 'zod';
+import { formatZodIssues } from '../utils/formatZodIssues.js';
 
 export const NODE_ENV_VALUES = {
   DEVELOPMENT: 'development',
@@ -67,10 +68,6 @@ export interface LoadEnvOptions {
   rawEnv?: Record<string, string | undefined>;
 }
 
-function formatEnvIssues(issues: z.core.$ZodIssue[]): string {
-  return issues.map((issue) => `${issue.path.join('.') || 'ENV'}: ${issue.message}`).join('; ');
-}
-
 export function resolveEnvFilePath(nodeEnv?: string): string {
   // Isolate tests against a dedicated .env.test database so test runs never touch dev data.
   return nodeEnv === NODE_ENV_VALUES.TEST ? ENV_FILES.TEST : ENV_FILES.DEFAULT;
@@ -80,7 +77,9 @@ export function parseEnv(rawEnv: Record<string, string | undefined>): Env {
   const result = envSchema.safeParse(rawEnv);
 
   if (!result.success) {
-    throw new Error(`Invalid environment configuration — ${formatEnvIssues(result.error.issues)}`);
+    throw new Error(
+      `Invalid environment configuration — ${formatZodIssues(result.error.issues, 'ENV')}`,
+    );
   }
 
   return result.data;
