@@ -148,9 +148,9 @@ describe('EventsDashboardPage', () => {
           maxPrice: '100',
         }),
       );
+      expect(screen.getByText('Midnight Jazz Live')).toBeInTheDocument();
+      expect(screen.queryByText('Championship Finals')).not.toBeInTheDocument();
     });
-    expect(screen.getByText('Midnight Jazz Live')).toBeInTheDocument();
-    expect(screen.queryByText('Championship Finals')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /reset/i }));
     await waitFor(() => {
