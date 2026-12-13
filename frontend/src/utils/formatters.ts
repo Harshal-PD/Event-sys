@@ -25,3 +25,12 @@ export function formatDateTime(isoString: string): string {
 export function isEventStarted(startsAt: string, now: Date = new Date()): boolean {
   return new Date(startsAt).getTime() <= now.getTime();
 }
+
+export function toDateTimeLocalValue(isoString: string): string {
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}

@@ -3,8 +3,10 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
+import { AdminEventsPage } from './pages/AdminEventsPage';
 import { EventsDashboardPage } from './pages/EventsDashboardPage';
 import { LoginPage } from './pages/LoginPage';
+import { MyBookingsPage } from './pages/MyBookingsPage';
 import { RegisterPage } from './pages/RegisterPage';
 
 const queryClient = new QueryClient({
@@ -25,13 +27,13 @@ export function AppRoutes() {
       <Route element={<ProtectedRoute />}>
         <Route element={<Layout />}>
           <Route path="/" element={<EventsDashboardPage />} />
-          <Route path="/bookings" element={<div>My Bookings</div>} />
+          <Route path="/bookings" element={<MyBookingsPage />} />
         </Route>
       </Route>
 
       <Route element={<ProtectedRoute requireAdmin />}>
         <Route element={<Layout />}>
-          <Route path="/admin/events" element={<div>Admin Events</div>} />
+          <Route path="/admin/events" element={<AdminEventsPage />} />
         </Route>
       </Route>
 
