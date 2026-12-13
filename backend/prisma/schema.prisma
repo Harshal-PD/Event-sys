@@ -1,0 +1,15 @@
+// Prisma schema configured for PostgreSQL hosted on Supabase.
+// Uses Supabase ONLY as the database (no Supabase Auth).
+// Domain models (User, Event, Booking) will be added in the schema/migration phase.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  // Pooled PgBouncer URL (port 6543) for runtime application queries
+  url       = env("DATABASE_URL")
+  // Direct connection URL (port 5432) required by Prisma CLI for migrations
+  directUrl = env("DIRECT_URL")
+}
