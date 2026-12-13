@@ -1,0 +1,26 @@
+# Optional local PostgreSQL setup for evaluators and offline development.
+# Supabase PostgreSQL remains the primary cloud database; this file provides
+# two isolated local databases (events_dev and events_test) with one command:
+#   docker compose up -d
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: event-sys-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: events_dev
+    ports:
+      - '5432:5432'
+    volumes:
+      - event_sys_pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d events_dev']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  event_sys_pgdata:

@@ -63,11 +63,25 @@ Supabase exposes two PostgreSQL connection strings, and Prisma uses both:
 
 > Always point `backend/.env.test` to a **separate test database** so automated tests never touch development data.
 
-### 3. Generate Prisma Client
+#### Optional Local PostgreSQL via Docker Compose (For Evaluators)
+
+Because the application uses Supabase strictly as standard PostgreSQL via Prisma, evaluators can also run both development and test databases locally without provisioning a Supabase account:
+
+```bash
+docker compose up -d
+```
+
+This starts PostgreSQL 16 with two isolated databases (`events_dev` and `events_test`). Uncomment the local `DATABASE_URL` / `DIRECT_URL` lines in `backend/.env` and `backend/.env.test`.
+
+### 3. Run Migrations, Generate Prisma Client, and Seed the Admin User
 
 ```bash
 npm run prisma:generate --workspace=backend
+npm run prisma:migrate:deploy --workspace=backend
+npm run db:seed --workspace=backend
 ```
+
+To prepare your separate test database before running integration tests, apply migrations using `backend/.env.test` credentials (with `DATABASE_URL` and `DIRECT_URL` pointing to the test database).
 
 ## Available Scripts
 
