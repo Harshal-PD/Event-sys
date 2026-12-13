@@ -2,6 +2,7 @@ import { BookingStatus } from '@prisma/client';
 import { ERROR_CODES } from '../constants/errorCodes.js';
 import { HTTP_STATUS } from '../constants/httpStatus.js';
 import { AppError } from '../errors/AppError.js';
+import { domainErrors } from '../errors/domainErrors.js';
 import type {
   BookingWithEventRecord,
   IBookingRepository,
@@ -82,23 +83,15 @@ export class BookingService {
     const now = this.clock();
     const event = await this.eventRepository.findById(input.eventId);
     if (!event) {
-      throw new AppError(HTTP_STATUS.NOT_FOUND, ERROR_CODES.EVENT_NOT_FOUND, 'Event not found.');
+      throw domainErrors.eventNotFound();
     }
 
     if (event.startsAt.getTime() <= now.getTime()) {
-      throw new AppError(
-        HTTP_STATUS.BAD_REQUEST,
-        ERROR_CODES.PAST_EVENT,
-        'Cannot book tickets for an event that has already started.',
-      );
+      throw domainErrors.pastEventBooking();
     }
 
     if (input.tickets > event.seatsAvailable) {
-      throw new AppError(
-        HTTP_STATUS.CONFLICT,
-        ERROR_CODES.INSUFFICIENT_SEATS,
-        'Not enough seats available for this event.',
-      );
+      throw domainErrors.insufficientSeats();
     }
 
     const booking = await this.bookingRepository.createBookingAtomically({
@@ -120,35 +113,19 @@ export class BookingService {
     const now = this.clock();
     const booking = await this.bookingRepository.findByIdWithEvent(input.bookingId);
     if (!booking) {
-      throw new AppError(
-        HTTP_STATUS.NOT_FOUND,
-        ERROR_CODES.BOOKING_NOT_FOUND,
-        'Booking not found.',
-      );
+      throw domainErrors.bookingNotFound();
     }
 
     if (booking.userId !== input.requesterId) {
-      throw new AppError(
-        HTTP_STATUS.FORBIDDEN,
-        ERROR_CODES.FORBIDDEN,
-        'You can only cancel your own bookings.',
-      );
+      throw domainErrors.bookingCancelForbidden();
     }
 
     if (booking.status !== BookingStatus.confirmed) {
-      throw new AppError(
-        HTTP_STATUS.CONFLICT,
-        ERROR_CODES.BOOKING_ALREADY_CANCELLED,
-        'Booking has already been cancelled.',
-      );
+      throw domainErrors.bookingAlreadyCancelled();
     }
 
     if (booking.event.startsAt.getTime() <= now.getTime()) {
-      throw new AppError(
-        HTTP_STATUS.BAD_REQUEST,
-        ERROR_CODES.PAST_EVENT,
-        'Cannot cancel a booking after the event has started.',
-      );
+      throw domainErrors.pastEventCancellation();
     }
 
     const cancelled = await this.bookingRepository.cancelBookingAtomically({

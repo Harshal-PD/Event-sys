@@ -5,18 +5,11 @@ import dotenv from 'dotenv';
 import type { Express } from 'express';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { createApp } from '../../src/app.js';
 import { createPrismaClient } from '../../src/config/prisma.js';
 import { ERROR_CODES } from '../../src/constants/errorCodes.js';
 import { HTTP_STATUS } from '../../src/constants/httpStatus.js';
-import { PrismaBookingRepository } from '../../src/repositories/prisma/prismaBooking.repository.js';
-import { PrismaEventRepository } from '../../src/repositories/prisma/prismaEvent.repository.js';
-import { PrismaUserRepository } from '../../src/repositories/prisma/prismaUser.repository.js';
-import { AuthService } from '../../src/services/auth.service.js';
-import { BookingService } from '../../src/services/booking.service.js';
-import { EventService } from '../../src/services/event.service.js';
+import { createWiredApp } from '../../src/createWiredApp.js';
 import { BcryptPasswordService } from '../../src/services/password.service.js';
-import { JwtTokenService } from '../../src/services/token.service.js';
 
 const envTestPath = path.resolve(process.cwd(), '.env.test');
 const parsedTestEnv = fs.existsSync(envTestPath)
@@ -40,19 +33,11 @@ describe.skipIf(!hasTestDatabase)(
       await prisma.$connect();
 
       passwordService = new BcryptPasswordService(4);
-      const tokenService = new JwtTokenService(
-        'integration-test-jwt-secret-key-at-least-32-chars',
-        '1h',
-      );
-      const userRepository = new PrismaUserRepository(prisma);
-      const eventRepository = new PrismaEventRepository(prisma);
-      const bookingRepository = new PrismaBookingRepository(prisma);
-
-      app = createApp({
-        authService: new AuthService(userRepository, passwordService, tokenService),
-        eventService: new EventService(eventRepository),
-        bookingService: new BookingService(bookingRepository, eventRepository),
-        tokenService,
+      app = createWiredApp({
+        prisma,
+        jwtSecret: 'integration-test-jwt-secret-key-at-least-32-chars',
+        jwtExpiresIn: '1h',
+        bcryptSaltRounds: 4,
       });
     });
 

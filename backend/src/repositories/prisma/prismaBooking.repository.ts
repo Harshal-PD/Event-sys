@@ -1,7 +1,5 @@
-import { BookingStatus, type PrismaClient } from '@prisma/client';
-import { ERROR_CODES } from '../../constants/errorCodes.js';
-import { HTTP_STATUS } from '../../constants/httpStatus.js';
-import { AppError } from '../../errors/AppError.js';
+import { BookingStatus, type Prisma, type PrismaClient } from '@prisma/client';
+import { domainErrors } from '../../errors/domainErrors.js';
 import type {
   AtomicBookTicketsInput,
   AtomicCancelBookingInput,
@@ -24,26 +22,7 @@ export class PrismaBookingRepository implements IBookingRepository {
       `;
 
       if (updatedRows === 0) {
-        const event = await tx.event.findUnique({ where: { id: input.eventId } });
-        if (!event) {
-          throw new AppError(
-            HTTP_STATUS.NOT_FOUND,
-            ERROR_CODES.EVENT_NOT_FOUND,
-            'Event not found.',
-          );
-        }
-        if (event.startsAt.getTime() <= input.now.getTime()) {
-          throw new AppError(
-            HTTP_STATUS.BAD_REQUEST,
-            ERROR_CODES.PAST_EVENT,
-            'Cannot book tickets for an event that has already started.',
-          );
-        }
-        throw new AppError(
-          HTTP_STATUS.CONFLICT,
-          ERROR_CODES.INSUFFICIENT_SEATS,
-          'Not enough seats available for this event.',
-        );
+        throw await this.resolveBookingFailure(tx, input.eventId, input.now);
       }
 
       const event = await tx.event.findUniqueOrThrow({ where: { id: input.eventId } });
@@ -97,36 +76,7 @@ export class PrismaBookingRepository implements IBookingRepository {
       `;
 
       if (updatedBookings === 0) {
-        const booking = await tx.booking.findUnique({
-          where: { id: input.bookingId },
-          include: { event: true },
-        });
-        if (!booking) {
-          throw new AppError(
-            HTTP_STATUS.NOT_FOUND,
-            ERROR_CODES.BOOKING_NOT_FOUND,
-            'Booking not found.',
-          );
-        }
-        if (booking.userId !== input.requesterId) {
-          throw new AppError(
-            HTTP_STATUS.FORBIDDEN,
-            ERROR_CODES.FORBIDDEN,
-            'You can only cancel your own bookings.',
-          );
-        }
-        if (booking.status !== BookingStatus.confirmed) {
-          throw new AppError(
-            HTTP_STATUS.CONFLICT,
-            ERROR_CODES.BOOKING_ALREADY_CANCELLED,
-            'Booking has already been cancelled.',
-          );
-        }
-        throw new AppError(
-          HTTP_STATUS.BAD_REQUEST,
-          ERROR_CODES.PAST_EVENT,
-          'Cannot cancel a booking after the event has started.',
-        );
+        throw await this.resolveCancellationFailure(tx, input.bookingId, input.requesterId);
       }
 
       const cancelled = await tx.booking.findUniqueOrThrow({ where: { id: input.bookingId } });
@@ -142,5 +92,41 @@ export class PrismaBookingRepository implements IBookingRepository {
         include: { event: true },
       });
     });
+  }
+
+  private async resolveBookingFailure(
+    tx: Prisma.TransactionClient,
+    eventId: string,
+    now: Date,
+  ): Promise<Error> {
+    const event = await tx.event.findUnique({ where: { id: eventId } });
+    if (!event) {
+      return domainErrors.eventNotFound();
+    }
+    if (event.startsAt.getTime() <= now.getTime()) {
+      return domainErrors.pastEventBooking();
+    }
+    return domainErrors.insufficientSeats();
+  }
+
+  private async resolveCancellationFailure(
+    tx: Prisma.TransactionClient,
+    bookingId: string,
+    requesterId: string,
+  ): Promise<Error> {
+    const booking = await tx.booking.findUnique({
+      where: { id: bookingId },
+      include: { event: true },
+    });
+    if (!booking) {
+      return domainErrors.bookingNotFound();
+    }
+    if (booking.userId !== requesterId) {
+      return domainErrors.bookingCancelForbidden();
+    }
+    if (booking.status !== BookingStatus.confirmed) {
+      return domainErrors.bookingAlreadyCancelled();
+    }
+    return domainErrors.pastEventCancellation();
   }
 }
