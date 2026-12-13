@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { authApi } from '../api/auth.api';
 import { extractApiErrorMessage } from '../api/client';
+import { Layout } from '../components/Layout';
 import { ProtectedRoute } from '../components/ProtectedRoute';
 import { AuthProvider } from '../context/AuthContext';
 import { LoginPage } from '../pages/LoginPage';
@@ -185,5 +186,49 @@ describe('Auth Forms & Protected Routing', () => {
 
     expect(screen.getByText('Events Dashboard')).toBeInTheDocument();
     expect(screen.queryByText('Admin Events Console')).not.toBeInTheDocument();
+  });
+
+  it('clears both auth storage and TanStack Query cache on Sign Out', async () => {
+    localStorage.setItem(
+      'event_sys_auth',
+      JSON.stringify({
+        token: 'user-jwt',
+        user: {
+          id: '11111111-1111-4111-8111-111111111111',
+          name: 'Regular User',
+          email: 'user@example.com',
+          role: USER_ROLES.USER,
+          createdAt: '2026-12-13T10:00:00.000Z',
+        },
+      }),
+    );
+
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    queryClient.setQueryData(['bookings', 'me'], [{ id: 'stale-booking' }]);
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <MemoryRouter initialEntries={['/']}>
+            <Routes>
+              <Route path="/login" element={<div>Login Screen</div>} />
+              <Route element={<Layout />}>
+                <Route path="/" element={<div>Dashboard</div>} />
+              </Route>
+            </Routes>
+          </MemoryRouter>
+        </AuthProvider>
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /sign out/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Login Screen')).toBeInTheDocument();
+    });
+    expect(localStorage.getItem('event_sys_auth')).toBeNull();
+    expect(queryClient.getQueryData(['bookings', 'me'])).toBeUndefined();
   });
 });

@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/authContextValue';
 
@@ -12,9 +13,12 @@ function navLinkClasses(isActive: boolean): string {
 
 export function Layout() {
   const { user, isAdmin, logout } = useAuth();
+  const queryClient = useQueryClient();
   const navigate = useNavigate();
 
   const handleLogout = () => {
+    // Clear cached user-specific queries so switching accounts never flashes stale data.
+    queryClient.clear();
     logout();
     navigate('/login', { replace: true });
   };

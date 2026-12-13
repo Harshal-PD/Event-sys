@@ -8,7 +8,7 @@ import { AlertBanner } from '../components/AlertBanner';
 import { CategoryBadge } from '../components/CategoryBadge';
 import { QUERY_KEYS } from '../constants/queryKeys';
 import type { CreateEventPayload, EventDto } from '../types/api';
-import { formatCurrency, formatDateTime } from '../utils/formatters';
+import { formatCurrency, formatDateTime, isEventStarted } from '../utils/formatters';
 
 export function AdminEventsPage() {
   const queryClient = useQueryClient();
@@ -136,6 +136,14 @@ export function AdminEventsPage() {
                       <div className="mt-1 flex items-center gap-2">
                         <CategoryBadge category={event.category} />
                         <span className="font-mono text-xs text-slate-400">{event.eventCode}</span>
+                        {isEventStarted(event.startsAt) && (
+                          <span
+                            title="Past events are hidden from Upcoming Events and cannot be booked"
+                            className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600"
+                          >
+                            Past
+                          </span>
+                        )}
                       </div>
                     </td>
                     <td className="px-6 py-4 text-slate-600">{event.venue}</td>

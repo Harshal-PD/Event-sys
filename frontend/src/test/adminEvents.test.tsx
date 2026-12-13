@@ -177,4 +177,27 @@ describe('AdminEventsPage', () => {
       expect(eventsApi.remove).toHaveBeenCalledWith(EXISTING_EVENT.id);
     });
   });
+
+  it('marks already-started events with a Past badge so admins know they are hidden from Upcoming Events', async () => {
+    const pastEvent: EventDto = {
+      ...EXISTING_EVENT,
+      id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+      eventCode: 'OLD-2020',
+      name: 'Past Expo',
+      startsAt: '2020-01-10T10:00:00.000Z',
+    };
+    vi.mocked(eventsApi.search).mockResolvedValue([EXISTING_EVENT, pastEvent]);
+
+    renderAdminPage();
+
+    await waitFor(() => {
+      expect(screen.getByText('Past Expo')).toBeInTheDocument();
+    });
+
+    const upcomingRow = screen.getByTestId(`admin-event-row-${EXISTING_EVENT.id}`);
+    const pastRow = screen.getByTestId(`admin-event-row-${pastEvent.id}`);
+
+    expect(within(upcomingRow).queryByText(/^past$/i)).not.toBeInTheDocument();
+    expect(within(pastRow).getByText(/^past$/i)).toBeInTheDocument();
+  });
 });
