@@ -99,7 +99,7 @@ Run from the repository root:
 | `npm run format:check`  | Check Prettier formatting                          |
 | `npm run build`         | Build backend and frontend workspaces              |
 
-## API Endpoints (Planned)
+## API Endpoints
 
 - **Auth**: `POST /api/auth/register`, `POST /api/auth/login`
 - **Events (JWT required)**:
@@ -113,6 +113,16 @@ Run from the repository root:
   - `POST /api/events/:id/add-seats` (Admin)
   - `GET /api/bookings/me`
   - `POST /api/bookings/:id/cancel`
+
+### Running Both Servers Locally
+
+```bash
+# Terminal 1 — Express API (http://localhost:4000)
+npm run dev:backend
+
+# Terminal 2 — React Vite SPA (http://localhost:5173)
+npm run dev:frontend
+```
 
 ## Development Workflow
 
